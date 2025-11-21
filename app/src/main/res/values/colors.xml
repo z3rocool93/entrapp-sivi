@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <color name="colorProcedenciaFuncionario">#009277</color>  <!-- Verde -->
+    <color name="colorProcedenciaEstudiante">#2196F3</color>   <!-- Azul -->
+    <color name="colorProcedenciaAcademico">#9C27B0</color>    <!-- Púrpura -->
+    <color name="colorProcedenciaAlumni">#FF9800</color>       <!-- Naranja -->
+    <color name="colorProcedenciaEmpleador">#c5036d</color>    <!-- Rojo -->
+    <color name="colorProcedenciaPublico">#00BCD4</color>      <!-- Cian -->
+
+    <color name="colorProcedenciaDisabled">#9E9E9E</color>     <!-- Gris -->
+    <color name="colorProcedenciaTextSelected">#FFFFFF</color> <!-- Blanco -->
+    <color name="colorProcedenciaTextNormal">#333333</color>   <!-- Negro -->
+    <color name="colorProcedenciaTextDisabled">#757575</color> <!-- Gris oscuro -->
+    <color name="colorSelected">#038c39</color> <!-- Verde 2 -->
+
+    snackBar
+    <color name="colorError">#494747</color>
+    <color name="colorExito">#4CAF50</color>
+    <color name="colorErrorRut">#FFEB3B</color>
+    <color name="colorErrorProcedencia">#00407b</color>
+
+    <color name="colorBtnIniciar">#5065c3</color>
+
+</resources>

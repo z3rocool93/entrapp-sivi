@@ -1,0 +1,22 @@
+<resources>
+    <string name="app_name">SIVIprojectV3</string>
+
+    //main
+    <string name="btnIngresoExpress">Ingresar</string>
+
+    //Ingreso
+    <string name="edtRUTinvitado"><hint>Ejemplo: 12345678-9</hint></string>
+    <string name="btnRegistrar">Registrar</string>
+    <string name="btnIngresar">Ingresar</string>
+    <string name="txtNombre">Nombre completo</string>
+    <string name="edtNombre"><hint>Nombre completo</hint></string>
+
+    <string name="txtTelefono">Teléfono de contacto</string>
+    <string name="edtTelefono"><hint>Ej: 987654321</hint></string>
+
+    <string name="txtCorreo">Ingrese su correo</string>
+    <string name="edtCorreo">Ej. correo@ejemplo.com</string>
+
+    <string name="txtProcedencia">Procedencia</string>
+
+</resources>
