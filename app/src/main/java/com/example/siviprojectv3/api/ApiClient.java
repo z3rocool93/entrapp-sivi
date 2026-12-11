@@ -4,7 +4,7 @@ import retrofit2.Retrofit;
 import retrofit2.converter.gson.GsonConverterFactory;
 
 public class ApiClient {
-    private static final String BASE_URL = "https://boleteria-sivi.palmasantoro.com/Yii2/web/";
+    public static final String BASE_URL = "https://boleteria.indecsur.cl/";
     private static Retrofit retrofit;
 
     public static Retrofit getClient() {

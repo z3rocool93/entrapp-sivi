@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">SIVIprojectV3</string>
+    <string name="app_name">EntrApp - SIVi</string>
 
     //main
     <string name="btnIngresoExpress">Ingresar</string>
@@ -9,13 +9,19 @@
     <string name="btnRegistrar">Registrar</string>
     <string name="btnIngresar">Ingresar</string>
     <string name="txtNombre">Nombre completo</string>
-    <string name="edtNombre"><hint>Nombre completo</hint></string>
+    <string name="edtNombre">Nombre completo</string>
+
+    <string name="txtRut">RUT (Ej: 12345678-9)</string>
+    <string name="edtRut">12345678-9</string>
 
     <string name="txtTelefono">Teléfono de contacto</string>
-    <string name="edtTelefono"><hint>Ej: 987654321</hint></string>
+    <string name="edtTelefono">Ej: 987654321</string>
 
     <string name="txtCorreo">Ingrese su correo</string>
-    <string name="edtCorreo">Ej. correo@ejemplo.com</string>
+    <string name="edtCorreo">Correo: Ej. correo@ejemplo.com</string>
+
+    <string name="txtEdad">Ingresar su edad</string>
+    <string name="edtEdad">Edad</string>
 
     <string name="txtProcedencia">Procedencia</string>
 

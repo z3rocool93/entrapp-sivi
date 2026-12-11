@@ -4,6 +4,9 @@ import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.util.Log;
 import android.util.Patterns;
 import android.view.MotionEvent;
 import android.view.View;
@@ -42,6 +45,7 @@ import retrofit2.Response;
 
 public class Ingreso extends AppCompatActivity {
 
+    private static final String TAG = "IngresoActivity";
     // Constantes/Variables de Clase
     public static final String EXTRA_EVENTO_ID = "com.example.siviproject.EVENTO_ID"; // Usada en MainActivity
     private final List<TextView> procedenciaButtons = new ArrayList<>();
@@ -50,7 +54,7 @@ public class Ingreso extends AppCompatActivity {
     private View rootView;
 
     // Vistas
-    private EditText nom, tel, email; // Estos campos NO se usarán para el Ingreso Directo, solo para la Inscripción/Actualización (si se implementa)
+    private EditText nom, rut, email, edtEdad; // Se agregó edtEdad
     private Button ingresar;
     private FlexboxLayout procedenciaLayout;
     private ProgressBar pb;
@@ -82,8 +86,36 @@ public class Ingreso extends AppCompatActivity {
 
         // Los siguientes campos son opcionales para Ingreso y se dejan por si los necesitas:
         nom = findViewById(R.id.edtNombre);
-        tel = findViewById(R.id.edtTelefono);
+        rut = findViewById(R.id.edtRut);
         email = findViewById(R.id.edtCorreo);
+        edtEdad = findViewById(R.id.edtEdad);
+
+        // Formateador de RUT en tiempo real
+        rut.addTextChangedListener(new TextWatcher() {
+            private boolean isEditing = false;
+
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {}
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                if (isEditing) return;
+                isEditing = true;
+
+                String str = s.toString().replace("-", "").replace(".", "");
+                if (str.length() > 1) {
+                    String rutCuerpo = str.substring(0, str.length() - 1);
+                    String dv = str.substring(str.length() - 1);
+                    String formatted = rutCuerpo + "-" + dv;
+                    s.replace(0, s.length(), formatted);
+                }
+
+                isEditing = false;
+            }
+        });
 
         // 2. Recuperar ID del evento
         Bundle extras = getIntent().getExtras();
@@ -206,8 +238,9 @@ public class Ingreso extends AppCompatActivity {
         }
 
         String nombre = nom.getText().toString().trim();
-        String telefonoStr = tel.getText().toString().trim();
-        String correoInscripcion = email.getText().toString().trim();
+        String rutStr = rut.getText().toString().trim();
+        String correoStr = email.getText().toString().trim();
+        String edadStr = edtEdad.getText().toString().trim();
 
         if (selectedProcedencia.isEmpty()) {
             Snackbar.make(rootView, "Por favor, selecciona una procedencia", Snackbar.LENGTH_SHORT).show();
@@ -219,50 +252,50 @@ public class Ingreso extends AppCompatActivity {
             return;
         }
 
-        if (telefonoStr.isEmpty()) {
-            Snackbar.make(rootView, "Por favor, ingrese un teléfono.", Snackbar.LENGTH_SHORT).show();
+        // Validación de RUT opcional: solo si no está vacío
+        if (!rutStr.isEmpty()) {
+            if (!validarRut(rutStr)) {
+                Snackbar.make(rootView, "Por favor, ingrese un RUT válido.", Snackbar.LENGTH_SHORT).show();
+                return;
+            }
+        }
+
+        // Validación básica de correo (opcional, pero recomendada ya que se usará)
+        if (!correoStr.isEmpty() && !Patterns.EMAIL_ADDRESS.matcher(correoStr).matches()) {
+            Snackbar.make(rootView, "Por favor, ingrese un correo válido.", Snackbar.LENGTH_SHORT).show();
             return;
         }
 
-        if (correoInscripcion.isEmpty()) {
-            Snackbar.make(rootView, "Por favor, ingrese un correo electrónico.", Snackbar.LENGTH_SHORT).show();
-            return;
+        int edadInt = 0;
+        if (!edadStr.isEmpty()) {
+            try {
+                edadInt = Integer.parseInt(edadStr);
+            } catch (NumberFormatException e) {
+                Log.e(TAG, "Error al convertir edad: " + edadStr);
+            }
         }
-
-        if (!Patterns.EMAIL_ADDRESS.matcher(correoInscripcion).matches()) {
-            Snackbar.make(rootView, "El formato del correo electrónico no es válido", Snackbar.LENGTH_SHORT).show();
-            return;
-        }
-
 
         pb.setVisibility(View.VISIBLE);
         ingresar.setEnabled(false);
 
-        // Preparamos los datos adicionales desde los EditText.
-
-        int telefono = 0;
-        if (!telefonoStr.isEmpty()) {
-            try {
-                telefono = Integer.parseInt(telefonoStr);
-            } catch (NumberFormatException e) {
-                // El teléfono no es un número válido, se queda en 0. Puedes loggear el error si es necesario.
-            }
-        }
-
+        // Enviar RUT con guion pero sin puntos (ej: 12345678-9) si existe
+        String rutConGuion = rutStr.isEmpty() ? "" : rutStr.replace(".", "");
+        Log.d(TAG, "Enviando registro: ID_Evento=" + receivedEventoId + ", RUT=" + rutConGuion + ", Procedencia=" + selectedProcedencia + ", Correo=" + correoStr + ", Edad=" + edadInt);
 
         // Formato de fecha para la API (SQL DATETIME)
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault());
         String fechaActual = sdf.format(new Date());
 
-        // Creamos el IngresoRequest
+        // Creamos el IngresoRequest con los nuevos campos
         IngresoRequest ingresoRequest = new IngresoRequest(
                 receivedEventoId,
                 fechaActual,
                 selectedProcedencia,
                 nombre,
-                correoInscripcion,
-                telefono
-
+                correoStr,
+                rutConGuion,
+                0, // Telefono
+                edadInt
         );
 
         ApiService apiService = ApiClient.getClient().create(ApiService.class);
@@ -279,47 +312,29 @@ public class Ingreso extends AppCompatActivity {
 
                 if (response.isSuccessful() && response.body() != null) {
                     IngresoResponse ingreso = response.body();
+                    Log.d(TAG, "Respuesta exitosa: Success=" + ingreso.isSuccess() + ", Message=" + ingreso.getMessage());
+                    
                     if (ingreso.isSuccess()) {
                         Snackbar.make(rootView, ingreso.getMessage(), Snackbar.LENGTH_LONG)
-                                .setBackgroundTintList(ContextCompat.getColorStateList(Ingreso.this, R.color.colorExito)) // Se cambia R.color.colorExito a tu color de éxito
+                                .setBackgroundTintList(ContextCompat.getColorStateList(Ingreso.this, R.color.colorExito))
                                 .setTextColor(Color.WHITE)
                                 .show();
-                        // Limpiar interfaz después del éxito
-                        selectedProcedencia = "";
-                        selectedButton = null;
-                        cachedInscripcionData = null;
-                        resetAllProcedenciaButtons();
-                        nom.setText("");
-                        tel.setText("");
-                        email.setText("");
-
+                        resetUI();
                     } else {
-                        // Manejo de errores de la API
                         String errorMsg = ingreso.getError() != null ? ingreso.getError() : "Error desconocido al registrar ingreso.";
-
-                        if (errorMsg.contains("ya está registrado para este evento")) {
-                            Snackbar.make(rootView, "Advertencia: " + errorMsg, Snackbar.LENGTH_LONG)
-                                    .setBackgroundTintList(ContextCompat.getColorStateList(Ingreso.this, R.color.colorError))
-                                    .setTextColor(Color.WHITE)
-                                    .show();
-                            // No resetear la interfaz si es duplicado, para informar al usuario
-                        } else {
-                            Snackbar.make(rootView, "Problema al registrar: " + errorMsg, Snackbar.LENGTH_LONG)
-                                    .setBackgroundTintList(ContextCompat.getColorStateList(Ingreso.this, R.color.colorError))
-                                    .setTextColor(Color.WHITE)
-                                    .show();
-                            // Limpiar datos de inscripción si el registro falla
-                            cachedInscripcionData = null;
-                        }
+                        Log.w(TAG, "API Error: " + errorMsg);
+                        Snackbar.make(rootView, errorMsg, Snackbar.LENGTH_LONG)
+                                .setBackgroundTintList(ContextCompat.getColorStateList(Ingreso.this, R.color.colorError))
+                                .setTextColor(Color.WHITE)
+                                .show();
                     }
                 } else {
-                    // Manejo de errores HTTP o de respuesta vacía
                     String errorMsg = "Problema al registrar. Código: " + response.code();
+                    Log.e(TAG, "HTTP Error: " + response.code() + " Message: " + response.message());
                     Snackbar.make(rootView, errorMsg, Snackbar.LENGTH_LONG)
                             .setBackgroundTintList(ContextCompat.getColorStateList(Ingreso.this, R.color.colorError))
                             .setTextColor(Color.WHITE)
                             .show();
-                    cachedInscripcionData = null;
                 }
             }
 
@@ -327,13 +342,47 @@ public class Ingreso extends AppCompatActivity {
             public void onFailure(Call<IngresoResponse> call, Throwable t) {
                 pb.setVisibility(View.GONE);
                 ingresar.setEnabled(true);
-                Snackbar.make(rootView, "Error de red al registrar: " + t.getMessage(), Snackbar.LENGTH_LONG)
+                Log.e(TAG, "Error de red: " + t.getMessage(), t);
+                Snackbar.make(rootView, "Error de red: " + t.getMessage(), Snackbar.LENGTH_LONG)
                         .setBackgroundTintList(ContextCompat.getColorStateList(Ingreso.this, R.color.colorError))
                         .setTextColor(Color.WHITE)
                         .show();
-                cachedInscripcionData = null;
             }
         });
+    }
+
+    private void resetUI() {
+        selectedProcedencia = "";
+        selectedButton = null;
+        cachedInscripcionData = null;
+        resetAllProcedenciaButtons();
+        nom.setText("");
+        rut.setText("");
+        email.setText("");
+        edtEdad.setText("");
+    }
+
+    private boolean validarRut(String rut) {
+        boolean validacion = false;
+        try {
+            rut = rut.toUpperCase();
+            rut = rut.replace(".", "");
+            rut = rut.replace("-", "");
+            int rutAux = Integer.parseInt(rut.substring(0, rut.length() - 1));
+
+            char dv = rut.charAt(rut.length() - 1);
+
+            int m = 0, s = 1;
+            for (; rutAux != 0; rutAux /= 10) {
+                s = (s + rutAux % 10 * (9 - m++ % 6)) % 11;
+            }
+            if (dv == (char) (s != 0 ? s + 47 : 75)) {
+                validacion = true;
+            }
+
+        } catch (Exception e) {
+        }
+        return validacion;
     }
 
     // =========================================================================

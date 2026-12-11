@@ -17,5 +17,4 @@ public interface ApiService {
     @POST("api-v2/registrar")
     Call<IngresoResponse> registrarIngreso(@Body IngresoRequest request);
 
-
 }
